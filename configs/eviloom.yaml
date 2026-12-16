@@ -1,0 +1,151 @@
+# EviLoom configuration.
+#
+# The data paths follow the ATM-Bench download (see README); point them at your own
+# memory to run EviLoom on other data. Relative paths are resolved from the directory
+# you run `eviloom` in. `${work_dir}` expands to work_dir below and `${env:NAME}` to an
+# environment variable.
+
+work_dir: runs/atmbench
+
+data:
+  qa_file: data/atm-bench/atm-bench.json
+  image_dir: data/raw_memory/image
+  video_dir: data/raw_memory/video
+  emails: data/raw_memory/email/emails.json
+  # Item records (Qwen3-VL-2B) used for indexing, routing and consolidation.
+  # ATM-Bench ships these; for other data, generate them with `eviloom build-records retrieval`.
+  retrieval_records:
+    image: data/processed_memory/image_batch_results.json
+    video: data/processed_memory/video_batch_results.json
+  # Media records (Qwen3-VL-8B, OCR repaired) shown to the Answerer; `eviloom build-records answer`.
+  answer_records:
+    image: ${work_dir}/records/qwen3vl8b/image/batch_results_ocrclean.json
+    video: ${work_dir}/records/qwen3vl8b/video/batch_results_ocrclean.json
+
+# API endpoints. provider: openai (OpenAI or any OpenAI-compatible server via base_url)
+# or azure (Azure OpenAI; set azure_endpoint, and either api_key_env or use_entra_id: true).
+clients:
+  chat:          # Router, Consolidator, Answerer, temporal anchors
+    provider: openai
+    api_key_env: OPENAI_API_KEY
+  embedding:     # text-embedding-3-large
+    provider: openai
+    api_key_env: OPENAI_API_KEY
+  judge:         # LLM judge of the ATM-Bench evaluator
+    provider: openai
+    api_key_env: OPENAI_API_KEY
+  local_vlm:     # vLLM serving Qwen3-VL-8B-Instruct-FP8 (cards and OCR repair)
+    provider: openai
+    base_url: http://127.0.0.1:8000/v1
+  # Azure example:
+  # chat:
+  #   provider: azure
+  #   azure_endpoint: ${env:AZURE_OPENAI_ENDPOINT}
+  #   api_version: 2025-03-01-preview
+  #   use_entra_id: true
+
+models:
+  router:
+    model: gpt-5.6-luna
+    reasoning_effort: medium
+    max_completion_tokens: 8000
+    max_retries: 8
+  consolidator:
+    model: gpt-5.6-luna
+    reasoning_effort: medium
+    max_completion_tokens: 4000      # use 16384 with high / xhigh effort
+    max_retries: 4
+  answerer:
+    model: gpt-5.6-sol
+    reasoning_effort: xhigh
+    max_completion_tokens: 18000
+    max_retries: 12
+  temporal_anchor:
+    model: gpt-5.5
+    reasoning_effort: low
+    max_completion_tokens: 2000
+    max_retries: 4
+  text_embedding: text-embedding-3-large
+  text_embedding_dim: 3072
+  local_vlm: Qwen3-VL-8B-Instruct-FP8   # served by clients.local_vlm
+  judge:
+    model: gpt-5-mini
+    max_output_tokens: 4000
+
+# Item-record generation (`eviloom build-records`) through a vLLM server.
+# Concurrency, chunk size and timeout only affect throughput.
+records:
+  endpoint: http://127.0.0.1:8000/v1/chat/completions
+  retrieval_model: Qwen/Qwen3-VL-2B-Instruct
+  answer_model: Qwen/Qwen3-VL-8B-Instruct-FP8
+  geocoding_cache: data/raw_memory/geocoding_cache
+  image_concurrency: 500
+  image_chunk_size: 1000
+  video_concurrency: 2
+  video_chunk_size: 50
+  timeout: 1000
+  ocr_repair_workers: 16
+
+# Local Qwen3-VL-Embedding server (tools/serve_visual_embedding.py).
+visual:
+  endpoint: http://127.0.0.1:8005
+  model: Qwen3-VL-Embedding-8B
+  dim: 4096
+  query_instruction: Retrieve the image or video whose visual content matches this description.
+  request_batch: 64
+
+cards:
+  home_cities: []                  # trip cards; empty: the most frequent city in the item records
+  trip_gap_days: 3
+  trip_min_items: 5
+  trip_max_tokens: 200
+  trip_temperature: 0.1
+  extraction_workers: 12           # parallel transaction extraction requests
+
+temporal:
+  seed_items: 40                   # corpus items matched to the anchor phrase
+  min_confidence: 0.5
+  min_cluster: 3
+  max_span_days: 10
+  cluster_gap_days: 3
+  pad_days: 1
+  city_majority: 0.6
+  max_workers: 8
+
+retrieval:
+  max_rounds: 3
+  items_per_round: 20
+  max_reflect_streak: 1
+  temporal_bonus: 0.05             # added to in-window items
+  city_bonus: 0.03                 # added to in-city items
+  visual_min_similarity: 0.30      # raw cosine gate of the visual channel
+  visual_rank_cap: 5               # fresh visual items fused per round
+  visual_rrf_weight: 0.75
+  rrf_k: 60
+  max_workers: 8                   # questions processed in parallel
+
+completion:
+  window_minutes: 15
+  per_anchor: 3
+  max_added: 6
+
+consolidation:
+  max_items: 40                    # answer-context budget K
+  reference_divisor: 3             # protected referenced items: floor(K / 3) = 13
+
+answering:
+  record_fields: [type, timestamp, location, short_caption, caption, ocr, tags]
+  image_long_edge: 256
+  jpeg_quality: 88
+  frames_per_video: 8
+  max_frames: 32
+  max_images: 48
+  frame_strategy: uniform
+  empty_retry_max_completion_tokens: 36000
+  max_workers: 1                   # raising it changes only speed
+
+evaluation:
+  metrics: [em, atm]
+  max_workers: 16
+  request_delay: 0.0
+  max_retries: 10

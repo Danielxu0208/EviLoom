@@ -1,0 +1,18 @@
+# Data and run outputs (download / generate them locally)
+data/
+runs/
+output/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

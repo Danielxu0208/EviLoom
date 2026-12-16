@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eviloom"
+version = "0.1.0"
+description = "EviLoom: Query-Time Evidence Weaving from Multimodal Memory"
+readme = "README.md"
+authors = [
+    { name = "Dannong Xu" },
+    { name = "Xinjiang Wang" },
+    { name = "Jinglu Wang" },
+    { name = "Zongyu Guo" },
+    { name = "Yan Lu" },
+]
+license = "MIT"
+license-files = ["LICENSE", "third_party/atm_bench/LICENSE"]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24",
+    "openai>=1.40",
+    "pillow>=9.0",
+    "pyyaml>=6.0",
+    "rank-bm25>=0.2.2",
+    "requests>=2.28",
+    "tqdm>=4.65",
+]
+
+[project.optional-dependencies]
+# Azure OpenAI with Microsoft Entra ID authentication.
+azure = ["azure-identity>=1.15"]
+# Item-record generation for raw images and videos (`eviloom build-records`).
+records = ["piexif>=1.1.3", "geopy>=2.3"]
+# Local Qwen3-VL-Embedding server used by the visual retrieval channel.
+visual-server = [
+    "torch>=2.1",
+    "transformers>=4.57",
+    "sentence-transformers>=3.0",
+    "qwen-vl-utils>=0.0.10",
+    "fastapi>=0.100",
+    "uvicorn>=0.23",
+]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/Danielxu0208/EviLoom"
+
+[project.scripts]
+eviloom = "eviloom.cli:main"
+
+[tool.setuptools]
+packages = [
+    "eviloom",
+    "eviloom.memory",
+    "eviloom.memory.cards",
+    "eviloom.retrieval",
+    "atm_bench",
+    "atm_bench.evaluation",
+    "atm_bench.records",
+    "atm_bench.records.image",
+    "atm_bench.records.video",
+]
+
+[tool.setuptools.package-dir]
+atm_bench = "third_party/atm_bench"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "third_party"]
