@@ -4,6 +4,7 @@
 
 Dannong Xu, Xinjiang Wang, Jinglu Wang, Zongyu Guo, Yan Lu
 
+[Paper](https://arxiv.org/abs/2612.26268) ·
 [Method](#method) ·
 [Installation](#installation) ·
 [Reproducing ATM-Bench results](#reproducing-results-on-atm-bench) ·
@@ -222,10 +223,14 @@ Run the tests with `pip install -e ".[dev]" && pytest`.
 ## Citation
 
 ```bibtex
-@misc{xu2026eviloom,
-  title  = {EviLoom: Query-Time Evidence Weaving from Multimodal Memory},
-  author = {Xu, Dannong and Wang, Xinjiang and Wang, Jinglu and Guo, Zongyu and Lu, Yan},
-  year   = {2026}
+@misc{xu2026eviloomquerytimeevidenceweaving,
+      title={EviLoom: Query-Time Evidence Weaving from Multimodal Memory}, 
+      author={Dannong Xu and Xinjiang Wang and Jinglu Wang and Zongyu Guo and Yan Lu},
+      year={2026},
+      eprint={2612.26268},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.26268}, 
 }
 ```
 

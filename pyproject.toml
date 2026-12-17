@@ -45,6 +45,7 @@ dev = ["pytest>=7"]
 
 [project.urls]
 Homepage = "https://github.com/Danielxu0208/EviLoom"
+Paper = "https://arxiv.org/abs/2612.26268"
 
 [project.scripts]
 eviloom = "eviloom.cli:main"
